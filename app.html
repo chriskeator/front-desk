@@ -24,7 +24,7 @@ function deskLabTestUrl(){ try { const re = /https:\/\/lab\.worshippianoacademy\
 <title>Desk</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600;700;800&display=swap">
 <style>
-/* THE TYPE SCALE (Chris, Oct 28: "Looks good", the 9-step scale; Front Desk/Design scans/text-size-plan.md 7.1).
+/* THE TYPE SCALE.
    The ONE source of text sizes: every font-size reads one of these. qa/typescale.py reads this file for the scale and
    stops a push that adds a size off it. Nothing under 11px: a label that does not fit gets shorter text or a wider box. */
 :root {
@@ -37,7 +37,7 @@ function deskLabTestUrl(){ try { const re = /https:\/\/lab\.worshippianoacademy\
   --fs-hero: 24px;    /* page title (phone), Today title, count-in small */
   --fs-big: 32px;     /* page title (computer), big counters */
   --fs-count: 40px;   /* count-in, big numbers */
-  /* (Nov 16) SPECIAL SIZES, named here so every size still comes from this one file (pixels unchanged): */
+  /* SPECIAL SIZES, named here so every size still comes from this one file (pixels unchanged): */
   --fs-key-xs: 6px;      /* letters on the smallest Tools piano keys */
   --fs-key-sm: 7px;      /* sharp/flat under a letter on the small Tools piano */
   --fs-key-md: 8px;      /* letters on small piano keys, the narrow scale-row names */
@@ -1464,7 +1464,7 @@ function scStop(){ if (scCtx){ try { scCtx.close(); } catch {} scCtx = null; cle
 /* (Oct 15) Chris: Play starts at the top row that isn't checked; checked rows are skipped */
 /* (Oct 16, Chris) no synth: chords play on the same piano as the melody (left-hand bass note + a soft chord in the middle) */
 /*CHORD-MASTER-BEGIN*/
-  // THE ONE MASTER CHORD TABLE (Chris, Nov 4: "i only want 1 master copy of chords. no duplicates, no variations, no exceptions").
+  // THE ONE MASTER CHORD TABLE.
   // Every chord anywhere (the Lab's band and the student's hands, the song-preview number reader, the Front Desk chord sheet sound,
   // qa/chordread.py) reads THIS block. Never write a second interval list, quality list or number-to-letter list anywhere:
   // qa/onechordtable.py refuses the push. Python reads the JSON below (claude-tasks/chord_master.py); the desk build inlines this block.
@@ -1481,7 +1481,7 @@ function scStop(){ if (scCtx){ try { scCtx.close(); } catch {} scCtx = null; cle
   const chordQual = q => { q = String(q == null ? "" : q).trim(); const a = Object.prototype.hasOwnProperty.call(CHORD_MASTER.alias, q) ? CHORD_MASTER.alias[q] : q; return Object.prototype.hasOwnProperty.call(CHORD_MASTER.quality, a) ? a : null; };
   const chordPc = (l, a) => (CHORD_MASTER.letterPc[l] + (/[#\u266f]/.test(a) ? 1 : /[b\u266d]/.test(a) ? -1 : 0) + 12) % 12;
   // letter chord ("Am", "C/E", "G7") -> { rh: [keys], lh: key } or null: the chord the right hand and the left hand play
-  // (Chris Nov 19) THE LEFT-HAND OCTAVE, the ONE source for every left hand from Chapter 9 on and for the band's bass: the octave's top key is the
+  // THE LEFT-HAND OCTAVE, the ONE source for every left hand from Chapter 9 on and for the band's bass: the octave's top key is the
   // bass note as close under the right hand's lowest key as it can be, never on that key; the bottom key is one octave lower. lhOctave(rh keys, bass 0-11) = [bottom, top]
   function lhOctave(rh, bpc) { const lo = Math.min(...rh), hi = lo - ((((lo - bpc) % 12) + 12) % 12 || 12); return [hi - 12, hi]; }
   function chordRead(name) {
@@ -1517,7 +1517,7 @@ function scStop(){ if (scCtx){ try { scCtx.close(); } catch {} scCtx = null; cle
     for (let k = 0; k < (inv || 0); k++) out = out.slice(1).concat(out[0]);
     return out.join(" ");
   }
-  // THE 1 4 5 MOVES (Chris Nov 13-14, his MIDI files root/1st/2nd 1 4 5): the 4, 5 and 6m are the 1 chord with its shared notes kept and the
+  // THE 1 4 5 MOVES: the 4, 5 and 6m are the 1 chord with its shared notes kept and the
   // others moved. 1 to 4: 3 up a half step, 5 up a whole step; 1 to 5: 1 down a half step, 3 down a whole step; 6m: 5 up a whole step.
   // So 1 in root = C E G -> 4 C F A, 5 B D G; 1 in 1st = E G C -> F A C, D G B; 1 in 2nd = G C E -> A C F, G B D. Written in C (the engine moves Keys).
   const CHORD_MOVES = { "4": { 4: 1, 7: 2 }, "5": { 0: -1, 4: -2 }, "6m": { 7: 2 } };
@@ -2711,7 +2711,7 @@ body.v16 :is(#list,#pop) .tdetail>.v16note{margin:0;padding:10px 25px 4px}
 window.V2 = false;   /* (Nov 14, delete audit) the Nov 2 ?v2=1 desk rebuild preview (stopped Nov 3) is deleted; Chris Nov 9: "then I'd delete the rest" */
 </script>
 <div class="wrap">
-  <header><h1>Front Desk <span class="deskver">v476</span></h1><span class="today" id="today"></span></header>
+  <header><h1>Front Desk <span class="deskver">v477</span></h1><span class="today" id="today"></span></header>
   <div class="tabs" role="group" aria-label="Pick a view">
     <button id="tToday" type="button" aria-pressed="true">Home</button>
     <button id="tProjects" type="button" aria-pressed="false">Projects</button>
@@ -5884,11 +5884,14 @@ function sgRow(x, cols){ cols = Array.isArray(cols) ? cols : SGCOLS; const RS = 
      all 3 approved = the desk sends that same Lab approval (label '(desk ...)') so the Lab and the desk agree. Status: blank, Approved, then Live. */
 const LCK = [["computer", "Computer"], ["dev", "Dev mode"], ["phone", "Phone"]], LCCOLS = ["Computer", "Dev mode", "Phone", "Status"], LCAB = ["Co", "Dv", "Ph", "St"];
 let labLiveN = (() => { try { return +localStorage.getItem("fd-lablive") || 0; } catch { return 0; } })(), labLiveAt = 0;
-function labLiveFetch(){ if (Date.now() - labLiveAt < 600000) return; labLiveAt = Date.now();
-  fetch("https://lab.worshippianoacademy.com/path.js", {headers: {Range: "bytes=0-120000"}}).then(r => r.ok ? r.text() : "").then(t => { const m = /const PP_BUILT = (\d+)/.exec(t);
+/* (Dec 10, Chris: "chap 12 is not on desk": the Live chapter number was 10 min old and only re-read from the Lessons board) Built in: read at most once a
+   minute from every place that counts chapters (lcChs) and again whenever the desk comes back on screen */
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ labLiveAt = 0; labLiveFetch(); } });
+function labLiveFetch(){ if (Date.now() - labLiveAt < 60000) return; labLiveAt = Date.now();
+  fetch("https://lab.worshippianoacademy.com/path.js", {cache: "no-store", headers: {Range: "bytes=0-120000"}}).then(   /* (Dec 10) no-store: the desk kept a 3-day-old "10 chapters Live" */r => r.ok ? r.text() : "").then(t => { const m = /const PP_BUILT = (\d+)/.exec(t);
     if (m && +m[1] !== labLiveN){ labLiveN = +m[1]; try { localStorage.setItem("fd-lablive", String(labLiveN)); } catch {} lcMemo.clear(); tasks = topTasks(allTasks); if (!editing && !sorting && !answering && !revFix && !bulkPick) render(); } }).catch(() => {}); }
 /* (Nov 2, Chris: "Only out 1 chapter at a time") the board holds the live chapters + ONLY the next one; later Test chapters wait until it is live */
-const lcChs = () => { const lab = stats.find(x => x.id === "lab"); return ((lab && lab.chapters) || []).map((c, i) => ({c, i, live: i < labLiveN})).filter(x => x.i <= labLiveN); };
+const lcChs = () => { labLiveFetch(); const lab = stats.find(x => x.id === "lab"); return ((lab && lab.chapters) || []).map((c, i) => ({c, i, live: i < labLiveN})).filter(x => x.i <= labLiveN); };
 function lcLesson(id){ for (const x of lcChs()) for (const L of x.c.lessons || []) if (L.id === id) return L; return null; }
 function lcWho(n){ const fp = String(n.fp || ""), m = /\|chk-(computer|dev|phone)-v\d+$/.exec(fp); if (m) return m[1];
   const t = Date.parse(n.created_at || ""), go = "go=" + String(n.lesson || fp.split("|")[0]).replace(/#/g, "%23"); let best = "";
@@ -7480,7 +7483,10 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
   live("questions", ["asked","asc"], v => questions = v);
   live("sort", ["added","asc"], v => sorts = v.sort((a,b)=>Math.abs(+b.total||0)-Math.abs(+a.total||0)));
   /* (Oct 18, desk-film.py) the Shorts + Songs boards are part of the FIRST draw (they used to arrive after it: header counts flipped "3 scheduled" -> "6 to check") */
-  deskWait.add("shboard"); fdShLoad().finally(() => first("shboard")); deskWait.add("scboard"); fdScLoad().finally(() => first("scboard"));
+  deskWait.add("shboard"); fdShLoad().finally(() => first("shboard"));
+  /* (Dec 10, Chris: "only 1 short is on the desk to check" while 10 were ready) Built in: any change to a Shorts row re-runs the one Shorts loader */
+  db.collection("shortcheck").orderBy("order", "asc").limit(1000).onSnapshot(() => fdShLoad(), () => {});
+  deskWait.add("scboard"); fdScLoad().finally(() => first("scboard"));
 })();
 </script>
 <script>
