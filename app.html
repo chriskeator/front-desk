@@ -2711,7 +2711,7 @@ body.v16 :is(#list,#pop) .tdetail>.v16note{margin:0;padding:10px 25px 4px}
 window.V2 = false;   /* (Nov 14, delete audit) the Nov 2 ?v2=1 desk rebuild preview (stopped Nov 3) is deleted; Chris Nov 9: "then I'd delete the rest" */
 </script>
 <div class="wrap">
-  <header><h1>Front Desk <span class="deskver">v477</span></h1><span class="today" id="today"></span></header>
+  <header><h1>Front Desk <span class="deskver">v478</span></h1><span class="today" id="today"></span></header>
   <div class="tabs" role="group" aria-label="Pick a view">
     <button id="tToday" type="button" aria-pressed="true">Home</button>
     <button id="tProjects" type="button" aria-pressed="false">Projects</button>
@@ -3713,7 +3713,7 @@ function replyCard(r){
   if (editing === r.id){
     return `<div class="item wait">${head}${said}<label for="ed" style="position:absolute;left:-9999px">Edit reply</label>
       <textarea id="ed">${esc(r.final ?? r.draft ?? "")}</textarea>
-      <div class="row"><button class="btn go" type="button" data-save="${esc(r.id)}">${r.platform === "TikTok" ? "Save, copy + open" : "Save and approve"}</button><button class="btn" type="button" data-cancel="1">Cancel</button></div></div>`;
+      <div class="row"><button class="btn go" type="button" data-save="${esc(r.id)}">Save and approve</button><button class="btn" type="button" data-cancel="1">Cancel</button></div></div>`;
   }
   if (r.status === "flagged"){
     return `<div class="item">${head}${said}<p class="note">Flagged as spam or rude. Not liked, no reply.</p>
@@ -5226,19 +5226,17 @@ async function setReply(id, data, btn){
   try { await db.collection("replies").doc(id).update({...data, decided: new Date().toISOString()}); editing = null; }
   catch { if (btn){ btn.disabled = false; btn.textContent = "Try again"; } }
 }
-/* (Nov 1, Chris) TikTok has no API, so a TikTok row never posts: the tap copies the reply, opens the post, marks it handled. He pastes it in TikTok. */
-const ttRow = id => { const r = replies.find(x => x.id === id); return !!r && r.platform === "TikTok"; };
-function ttHand(id, data, btn){ const r = replies.find(x => x.id === id), txt = data.final ?? r.final ?? r.draft ?? "";
-  if (!txt.trim()){ editing = id; render(); return; }
-  navigator.clipboard?.writeText(txt).catch(() => {});
-  if (safeUrl(r.link)) window.open(r.link, "_blank", "noopener");
-  setReply(id, {...data, status: "sent", byHand: true, sent: new Date().toISOString()}, btn); }
+/* (Dec 12, Chris: "the approve button on tiktok comments is taking me to tiktok. Very bad!") TikTok rows approve like every other app: no tab opens. */
 /* (Oct 26, Chris: "things are getting approved that I haven't approved") TWO-TAP APPROVE. Every button that approves, says yes
    or posts needs a 2nd tap ("Tap again", 0.4 to 4 s later). A tap on such a button drawn under 0.7 s ago is ignored (a double-tap
    landing on a pop-up or redraw), and so is a tap that started on a different button. Window capture: runs before every handler. */
 (function(){
   const SEL = '[data-fnx="ok"],[data-lcx="ok"],[data-plx="ok"],[data-chx="ok"],[data-se="ok"],[data-se="okc"],[data-lyrx="ok"],[data-ntx="ok"],[data-shx="ok"],[data-kans^="yes|"],[data-kans^="good|"],[data-kans^="done|"],[data-approve],[data-save],[data-qdayok]';
-  let drawnAt = 0, down = null;
+  let drawnAt = 0, down = null, approving = 0;
+  /* (Dec 12, Chris: "the approve button on tiktok comments is taking me to tiktok. Very bad! ... Fix it forever") AN APPROVE NEVER LEAVES THE DESK:
+     for 1.5 s after any approve/yes/save tap, nothing may open another site or tab. Built here, the one gate every approve button passes. */
+  const openTab = window.open.bind(window);
+  window.open = (...a) => Date.now() - approving < 1500 ? (console.warn("Blocked: an Approve tap tried to open", a[0]), null) : openTab(...a);
   new MutationObserver(ms => { for (const m of ms){ const n0 = m.target; if (m.type === "attributes"){ if (n0.matches && n0.matches(SEL)) drawnAt = Date.now(); continue; }
     for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches(SEL) || n.querySelector(SEL))){ drawnAt = Date.now(); return; } } })
     .observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ["data-shx", "data-se", "hidden"]});
@@ -5249,7 +5247,7 @@ function ttHand(id, data, btn){ const r = replies.find(x => x.id === id), txt = 
     const b = e.target.closest ? e.target.closest(SEL) : null; if (!b) return;
     const t = Date.now(), stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (d0 && d0 !== b) return stop();
-    if (b.dataset.armed){ if (t - +b.dataset.armed < 400) return stop(); disarm(b); return; }
+    if (b.dataset.armed){ if (t - +b.dataset.armed < 400) return stop(); disarm(b); approving = t; return; }
     if (t - drawnAt < 700) return stop();
     stop(); b.style.minWidth = b.offsetWidth + "px"; b.dataset.lbl = b.innerHTML; b.dataset.armed = String(t); b.classList.add("armed"); b.textContent = "Tap again";
     setTimeout(() => { if (b.dataset.armed === String(t)) disarm(b); }, 4000);
@@ -7260,11 +7258,11 @@ document.addEventListener("click", async e => {
   if (t.id === "backBtn"){ proj = null; page = 0; showDone = false; render(); return; }
   if (t.id === "toggleRest"){ showRest = !showRest; render(); return; }
   if (t.id === "toggleDone"){ openTx = null; sorting = null; showDone = !showDone; page = 0; editing = null; render(); return; }
-  if (d.approve){ if (ttRow(d.approve)){ ttHand(d.approve, {}, t); return; } setReply(d.approve, {status:"approved"}, t); return; }
+  if (d.approve){ setReply(d.approve, {status:"approved"}, t); return; }
   if (d.deny){ setReply(d.deny, {status:"denied"}, t); return; }
   if (d.edit){ const i = pendingReplies().findIndex(r=>r.id===d.edit); editing = d.edit; page = Math.max(0,i); render(); return; }
   if (d.cancel){ const i = pendingReplies().findIndex(r=>r.id===editing); editing = null; page = Math.floor(Math.max(0,i)/perPage()); render(); return; }
-  if (d.save){ const v = ($("ed")?.value || "").trim(); if (!v){ $("ed").focus(); return; } if (ttRow(d.save)){ ttHand(d.save, {final:v, edited:true}, t); return; } setReply(d.save, {status:"approved", final:v, edited:true}, t); return; }
+  if (d.save){ const v = ($("ed")?.value || "").trim(); if (!v){ $("ed").focus(); return; } setReply(d.save, {status:"approved", final:v, edited:true}, t); return; }
   if (d.route && db){ const [k, id] = d.route.split(/:(.*)/s), x = inbox.find(y => y.id === id); if (!x) return; t.disabled = true;
     try { const now = new Date().toISOString();
       if (k === "today" || k === "later") await db.collection("tasks").doc().set({title: x.title, note: x.note || "", date: k === "today" ? plus(0) : "", done: false, order: 99, added: now, fromInbox: id});
