@@ -749,7 +749,8 @@ a.tb.rs-fixed{flex-direction:column}
 .lscroll{flex:0 1 auto;min-height:0;max-height:364px;overflow-y:auto;align-content:flex-start;padding:2px}
 .popcard .tpanel:has(.lhost){flex:1 1 auto;min-height:0}
 .ltxt{border:0;background:transparent;color:var(--teal);font:inherit;font-weight:700;font-size:15px;padding:10px 12px;cursor:pointer;border-radius:8px}
- .sortmenu{position:fixed;z-index:60;display:flex;flex-direction:column;min-width:170px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);overflow:hidden} 
+ .dmenu:popover-open{position:fixed;inset:auto;margin:0}.dmenu{padding:0;color:inherit;overflow:auto}
+.sortmenu{display:flex;flex-direction:column;min-width:170px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);overflow:hidden} 
 .sortmenu button{font:inherit;font-size:14px;font-weight:700;text-align:left;padding:12px 14px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer} 
 .sortmenu button:first-child{border-top:0}.sortmenu button.cur{color:var(--kt1FA598)}.sortmenu button.cur::before{content:"✓ "}
 .msec.fdrag{box-shadow:0 8px 24px rgba(0,0,0,.35);outline:2px solid var(--cc);opacity:.95;position:relative;z-index:20}
@@ -2711,7 +2712,7 @@ body.v16 :is(#list,#pop) .tdetail>.v16note{margin:0;padding:10px 25px 4px}
 window.V2 = false;   /* (Nov 14, delete audit) the Nov 2 ?v2=1 desk rebuild preview (stopped Nov 3) is deleted; Chris Nov 9: "then I'd delete the rest" */
 </script>
 <div class="wrap">
-  <header><h1>Front Desk <span class="deskver">v478</span></h1><span class="today" id="today"></span></header>
+  <header><h1>Front Desk <span class="deskver">v479</span></h1><span class="today" id="today"></span></header>
   <div class="tabs" role="group" aria-label="Pick a view">
     <button id="tToday" type="button" aria-pressed="true">Home</button>
     <button id="tProjects" type="button" aria-pressed="false">Projects</button>
@@ -2821,9 +2822,9 @@ function sortMenuOff(){ document.querySelectorAll(".sortmenu").forEach(m => m.re
 document.addEventListener("click", e => { const b = e.target.closest("[data-sortpick]"); const had = document.querySelector(".sortmenu");
   if (!b){ if (had && !e.target.closest(".sortmenu")) sortMenuOff(); return; }
   e.stopPropagation(); sortMenuOff(); if (had && had.dataset.for === b.dataset.sid) return;
-  const r = b.getBoundingClientRect(), m = document.createElement("div"); m.className = "sortmenu"; b.dataset.sid = b.dataset.sid || String(Math.random()); m.dataset.for = b.dataset.sid;
+  const m = document.createElement("div"); m.className = "sortmenu dmenu"; b.dataset.sid = b.dataset.sid || String(Math.random()); m.dataset.for = b.dataset.sid;
   m.innerHTML = SORTS.map(([k, l]) => `<button type="button" data-sortby="${k}" class="${sortBy === k ? "cur" : ""}">${l}</button>`).join("");
-  m.style.top = (r.bottom + 4) + "px"; m.style.right = Math.max(8, innerWidth - r.right) + "px"; document.body.appendChild(m); }, true);
+  document.body.appendChild(m); deskMenu(m, b, true); }, true);
 addEventListener("scroll", sortMenuOff, true);
 const sortPop = () => popTop("Sort") + `<div class="llist">${SORTS.map(([k, l]) => lrow(`data-sortby="${k}"`, l, sortBy === k, "")).join("")}</div>` + lfoot('data-sortpick=""');   // (Oct 7) Chris: inside the section header, right side; one tap switches
 const tmBox = m => m ? `<span class="tm">${fmtMins(m)}</span>` : "";
@@ -5824,16 +5825,28 @@ function sgKeep(x){ const N = stats.find(q => q.id === "nextsongs"); if (!N || (
   return Object.values(N.cats).flat().some(t => sgKey(t) === x.k) || !!x.xm || sgIsLive(x) || !!(x.sc && x.sc.release); }
 /* (Nov 8, Chris) SONG CATEGORIES on the board = his locked list (db stats/songcats, written by song-cats-sync.py from
    "Song categories - FINAL (Oct 26).md" + the Lab's own icons). One icon on every song row; folders by category. */
+/* (Dec 14, Chris: "need to be a template fix across the entire desk") THE ONE MENU TEMPLATE: every menu that opens from a button on the desk
+   (the dots menu, the sort menu, every drop-down) opens HERE, in the browser's top layer (popover), so no list, card, frame or scrolling box can
+   ever cut it off, wherever its button sits. It opens under its button, above it when the screen ends first (Nov 20: under its own button, never
+   at the screen's edge). A menu is any element with class "dmenu" + popover="manual"; deskMenu(menu, button, open, "left"|"right").
+   Built in: desk-ui-guard.py stops a push if a menu places itself or opens any other way. */
+function deskMenu(p, anchor, open, align){ if (!p) return; if (!p.hasAttribute("popover")) p.setAttribute("popover", "manual");
+  if (!open){ if (p.matches(":popover-open")) p.hidePopover(); return; }
+  if (!p.matches(":popover-open")) try { p.showPopover(); } catch {}
+  const q = anchor.getBoundingClientRect(), h = p.offsetHeight, w = p.offsetWidth, f = document.getElementById("v16fb"), lim = innerHeight - (f && f.getClientRects().length ? f.offsetHeight : 0) - 4;
+  p.style.top = Math.max(4, q.bottom + 4 + h > lim ? q.top - h - 4 : q.bottom + 4) + "px";
+  if (align === "left"){ p.style.left = Math.max(4, Math.min(q.left, innerWidth - w - 4)) + "px"; p.style.right = "auto"; }
+  else { p.style.right = Math.max(4, innerWidth - q.right) + "px"; p.style.left = "auto"; } }
 /* (Nov 9, Chris: "make all a drop down to select the categories. make sort a drop down too") THE ONE DESK DROP-DOWN: a button that shows the
    current choice + a list in the pick-list look (one card, plain bold rows, thin lines, a check on the current one). deskDrop(name, [{v, html}], current);
    a pick fires the "deskdrop" event {name, v} on document. Built in: every drop-down on the desk is this function. */
 function deskDrop(name, opts, cur){ const c = opts.find(o => o.v === cur) || opts[0];
   return `<span class="ddw" data-ddw="${name}"><button type="button" class="sgchip ddbtn" data-dd="${name}" aria-haspopup="listbox" aria-expanded="false">${c ? c.html : ""}<i class="ddcaret" aria-hidden="true">▾</i></button>`
-    + `<span class="ddlist" role="listbox" hidden>${opts.map(o => `<button type="button" role="option" class="ddopt${o.v === cur ? " on" : ""}" data-ddpick="${name}" data-ddv="${esc(o.v)}">${o.html}<i class="ddtick" aria-hidden="true">${o.v === cur ? "✓" : ""}</i></button>`).join("")}</span></span>`; }
+    + `<span class="ddlist dmenu" role="listbox" popover="manual">${opts.map(o => `<button type="button" role="option" class="ddopt${o.v === cur ? " on" : ""}" data-ddpick="${name}" data-ddv="${esc(o.v)}">${o.html}<i class="ddtick" aria-hidden="true">${o.v === cur ? "✓" : ""}</i></button>`).join("")}</span></span>`; }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-dd]"), p = e.target.closest("[data-ddpick]");
-  document.querySelectorAll(".ddw .ddlist:not([hidden])").forEach(l => { if (!b || l.parentNode !== b.parentNode){ l.hidden = true; l.parentNode.querySelector("[data-dd]").setAttribute("aria-expanded", "false"); } });
-  if (b){ e.preventDefault(); e.stopPropagation(); const l = b.parentNode.querySelector(".ddlist"); l.hidden = !l.hidden; b.setAttribute("aria-expanded", String(!l.hidden)); return; }
+  document.querySelectorAll(".ddw .ddlist:popover-open").forEach(l => { if (!b || l.parentNode !== b.parentNode){ deskMenu(l, null, false); l.parentNode.querySelector("[data-dd]").setAttribute("aria-expanded", "false"); } });
+  if (b){ e.preventDefault(); e.stopPropagation(); const l = b.parentNode.querySelector(".ddlist"), open = !l.matches(":popover-open"); deskMenu(l, b, open, "left"); b.setAttribute("aria-expanded", String(open)); return; }
   if (p){ e.preventDefault(); e.stopPropagation(); document.dispatchEvent(new CustomEvent("deskdrop", {detail: {name: p.dataset.ddpick, v: p.dataset.ddv}})); } }, true);
 document.addEventListener("click", () => { if (SGSEL.on) setTimeout(sgSelBarSync, 60); });   /* any tap that leaves the board ends Select */
 document.addEventListener("deskdrop", e => { const {name, v} = e.detail;
@@ -6634,8 +6647,7 @@ document.addEventListener("click", e => {
   .ddw{position:relative;display:inline-flex}
   .ddbtn{display:inline-flex;align-items:center;gap:2px}
   .ddcaret{font-style:normal;margin-left:6px;font-size:11px;color:var(--muted,#8A9099)}
-  .ddlist{position:absolute;top:calc(100% + 4px);left:0;z-index:70;min-width:200px;max-height:60vh;overflow-y:auto;display:flex;flex-direction:column;background:var(--card,#FFFDF8);border:1.5px solid var(--line,#E7E1D6);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.14)}
-  .ddlist[hidden]{display:none}
+  .ddlist{min-width:200px;max-height:60vh;overflow-y:auto;display:flex;flex-direction:column;background:var(--card,#FFFDF8);border:1.5px solid var(--line,#E7E1D6);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.14)}
   .ddopt{display:flex;align-items:center;gap:2px;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line,#E7E1D6);padding:11px 14px;font:700 14px/1.3 inherit;color:inherit;cursor:pointer;white-space:nowrap}
   .ddopt:first-child{border-top:0}
   .ddopt span{color:var(--muted,#8A9099);font-weight:700;margin-left:4px}
@@ -6824,7 +6836,7 @@ function rowBtns(t, mode){ const id = esc(t.id), k = t.kind, u = safeUrl(t.url) 
   const main = pair && !strip ? (pair[0] || `<span class="kb0"></span>`) + pair[1] : "";
   const cad = t.done || t.cadence === false || t.test || t.handoff ? "" : t.cando === true ? `data-givecad="${id}"` : !t.cost && t.teach ? `data-teachcad="${id}"` : "";
   const more = [u && !strip && !v16Self(t.url) ? `<a class="kb" href="${esc(u)}" target="_blank" rel="noopener">Open link</a>` : "", B("", "Move", pop ? `data-move="${id}"` : strip ? `data-stripact="tdcal|${id}"` : `data-tdcal="${id}"`), pop ? "" : B("", "Edit", strip ? `data-stripact="edopen|${id}"` : `data-edopen="${id}"`), cad ? B("", "To Cadence", cad) : "", B("", "Remove", `data-delyes="${id}"`)].join("");
-  return `<div class="kline">${main}${t.done ? "" : `<details class="kmore"><summary aria-label="More">\u22EF</summary><div class="kmorein">${more}</div></details>`}</div>`; }
+  return `<div class="kline">${main}${t.done ? "" : `<details class="kmore"><summary aria-label="More">\u22EF</summary><div class="kmorein dmenu" popover="manual">${more}</div></details>`}</div>`; }
 /* a row with a link: the title opens it, underlined in the accent colour */
 /* (Nov 17, Chris: "4 questions don't have buttons to do anything on them") a row with a picture and no link: the title opens its picture */
 const v16Pic = t => { const p = (t.pics || [])[0], u = p && (typeof p === "string" ? p : p.url); try { return u ? new URL(u, location.href).href : ""; } catch { return ""; } };
@@ -7579,10 +7591,9 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
   body.v16 .vlink{text-decoration:none;cursor:pointer}   /* (Nov 2, Chris) no green underline */
   :is(#v16,.pflist) .vi small{display:none!important}   /* (Nov 2, Chris) Today rows: title only, no sub line */
   body.v16 .kmore{position:relative;flex:none} body.v16 .kmore>summary{display:flex;align-items:center;justify-content:center;width:26px;height:36px;color:var(--v-mute);font-size:16px;font-weight:700;line-height:1;cursor:pointer;list-style:none;user-select:none} body.v16 .kmore>summary::-webkit-details-marker{display:none}
-  body.v16 .kmorein{position:absolute;right:0;top:100%;z-index:6;display:flex;flex-direction:column;min-width:120px;padding:4px;border:1px solid var(--v-line);border-radius:8px;background:var(--v-card);box-shadow:0 4px 14px #0000002e}
+  body.v16 .kmorein{display:flex;flex-direction:column;min-width:120px;padding:4px;border:1px solid var(--v-line);border-radius:8px;background:var(--v-card);box-shadow:0 4px 14px #0000002e}
   body.v16 .kmorein .kb{display:block;box-sizing:border-box;width:100%;line-height:36px;text-decoration:none;min-height:36px;padding:0 10px;background:transparent;border:0;color:var(--v-ink);font-size:13px;font-weight:600;text-align:left}
-  :is(#v16,.pflist) .vr{height:50px;margin:0 0 6px;padding:4px 6px 4px 12px}   /* (Nov 3, Chris piece 1) the one row size: 50px, 6px apart */ :is(#v16,.pflist) .vr .kmorein{position:fixed;top:auto;right:12px;margin-top:0}
-  body.v16 #pop .popcard:has(details.kmore[open]){overflow:visible}   /* (Nov 2, Chris: the dots in a pop-up did not open) the card clipped its own menu: an open menu may run past its edge */
+  :is(#v16,.pflist) .vr{height:50px;margin:0 0 6px;padding:4px 6px 4px 12px}   /* (Nov 3, Chris piece 1) the one row size: 50px, 6px apart */
   /* (Nov 1, Chris: closer to GPT's V16.6) centred page; Today holds 7 rows whatever the count and scrolls inside; project cards carry an icon and their own colour */
   #v16{justify-content:center;padding-left:max(24px,calc((100vw - 1252px)/2));padding-right:max(24px,calc((100vw - 1252px)/2))}
   #v16 .vs.t{flex:0 1 395px} #v16 .vs.p{flex:0 1 168px}   /* (Nov 2, Chris: "DON'T EVER CHANGE THE MAIN TEMPLATE SIZE AGAIN") the home template: Today 395, Projects 168, centred; desk-ui-guard.py stops any push that changes it */
@@ -7969,9 +7980,8 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
   document.addEventListener("focusin", e => { fixFocus = e.target.dataset && e.target.dataset.kfix ? e.target.dataset.kfix : null; }, true);
   function fixBack(){ document.querySelectorAll("#list [data-kfix]").forEach(t => { const k = t.dataset.kfix; if (fixDraft[k] && !t.value){ t.value = fixDraft[k]; if (fixFocus === k && document.activeElement !== t && document.activeElement === document.body){ t.focus(); t.setSelectionRange(t.value.length, t.value.length); } } }); }
   let lastH16 = "", kmKey = ""; function kmOf(m){ const r = m.closest(".vr,.trow,.vfi,.tdetail"); if (!r) return ""; return r.dataset.v16row || r.dataset.tdof || (r.querySelector("[data-tlinks]") || {dataset: {}}).dataset.tlinks || (r.querySelector("[data-stripact],[data-delyes]") || {dataset: {}}).dataset.delyes || ""; }
-  function kmFit(m){ const p = m.querySelector(".kmorein"), su = m.querySelector("summary"); if (!p || !su) return; p.style.transform = ""; p.style.top = ""; const fx = getComputedStyle(p).position === "fixed", q = su.getBoundingClientRect(), h = p.offsetHeight, f = document.getElementById("v16fb"), lim = innerHeight - (f && f.getClientRects().length ? f.offsetHeight : 0) - 4;
-    if (fx){ p.style.top = Math.max(4, q.bottom + h > lim ? q.top - h - 2 : q.bottom) + "px"; p.style.right = Math.max(4, innerWidth - q.right) + "px"; return; }
-    const r = p.getBoundingClientRect(); if (r.bottom > lim) p.style.transform = `translateY(${Math.max(lim - r.bottom, 4 - r.top)}px)`; }   // (Nov 20, Chris: "opens all the way to the right, which is stupid") the menu opens under its own dots, never at the screen's edge
+  function kmFit(m){ const p = m.querySelector(".kmorein"), su = m.querySelector("summary"); if (p && su) deskMenu(p, su, m.open); }   // the one menu template (deskMenu)
+  document.addEventListener("toggle", e => { const m = e.target; if (m.matches && m.matches("details.kmore") && !m.open) deskMenu(m.querySelector(".kmorein"), null, false); }, true);
   function kmBack(){ if (!kmKey) return; for (const m of document.querySelectorAll("details.kmore")){ if (m.getClientRects().length && kmOf(m) === kmKey){ m.open = true; kmFit(m); return; } } }
   dash.addEventListener("scroll", () => { kmKey = ""; dash.querySelectorAll("details.kmore[open]").forEach(m => { m.open = false; }); }, {capture: true, passive: true});
   /* the song check closes only by a tap outside it: V16 gives it a real Close, same action */
